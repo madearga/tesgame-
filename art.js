@@ -1,5 +1,5 @@
 import { createCanvas } from 'tui'
-import { W, H, bossHP } from './flight.js'
+import { W, H } from './flight.js'
 
 const c = createCanvas()
 c.resize(W,H/2)
@@ -18,6 +18,8 @@ function hash(i) {
   const n = Math.imul(i ^ 1637, 0x45d9f3b)
   return (Math.imul(n ^ (n>>>16),0x45d9f3b)>>>0) / 4294967296
 }
+
+// Route 1: Bali-Lombok. Volcano coast, harbour lights, and the sky changing colour.
 function horizon(time, title) {
   const t = title ? time+15 : time
   const phase = title ? 1 : Math.min(2,Math.max(0,(t-12)/6),1+Math.max(0,(t-34)/6))
@@ -92,6 +94,109 @@ function horizon(time, title) {
   }
 }
 
+// Route 2: Alas / Sumbawa. Dry hills, grass fires and palms on a hot dusk.
+const dry = [0x2a1b3d,0x7a3348,0xff9a5c,0xffd98a,0x9a4a3c,0x55253c,0x8a3b2f,0x1c1226,0xffb36b]
+function savanna(t) {
+  const [top,mid,low,sun,far,near,sea,dark,light] = dry
+  for (let y=0;y<80;y++) rect(0,y,W,1, y<38 ? mix(top,mid,y/38) : mix(mid,low,(y-38)/42))
+  const sx = 134, sy = 42
+  for (let y=-21;y<=21;y++) for (let x=-21;x<=21;x++) {
+    const r = Math.hypot(x,y)
+    if (r>21) continue
+    if (y>1 && y%5===0) continue
+    set(sx+x,sy+y,mix(c.get(sx+x,sy+y),sun,0.92*(1-r/23)))
+  }
+  // Haze bands over the hills.
+  for (let i=0;i<5;i++) {
+    const y = 31+i*7+Math.sin(t*0.4+i)*2
+    rect(0,y,W,2,mix(c.get(0,y),mid,0.16))
+  }
+  for (let x=0;x<W;x++) {
+    const h = 60+Math.sin((x+t*1.5)/22)*6+Math.sin((x+t*2.5)/9)*2
+    for (let y=Math.floor(h);y<80;y++) set(x,y,far)
+  }
+  // Near ridge with grass-fire embers.
+  for (let x=0;x<W;x++) {
+    const h = 70+Math.sin((x-t*3)/16)*5+Math.sin((x+t*2)/7)*2
+    for (let y=Math.floor(h);y<80;y++) set(x,y,near)
+    if (hash(x*3+Math.floor(t*3))>0.87) { set(x,Math.floor(h)-1,light); set(x,Math.floor(h)-2,0xff7a2f) }
+  }
+  // Palms on the shoreline.
+  for (let i=0;i<7;i++) {
+    const x = ((i*41+W-t*10)%(W+60)+W+60)%(W+60)-30
+    const y = 72+hash(i)*4
+    line(x,y,x,y-13,dark)
+    line(x,y-13,x-5,y-17,dark)
+    line(x,y-13,x+5,y-17,dark)
+    for (let j=-5;j<5;j++) set(x+j,y-17-Math.floor(j*j/3),j%2 ? near : dark)
+  }
+  for (let y=80;y<H;y++) {
+    const color = mix(sea,dark,(y-80)/28)
+    rect(0,y,W,1,color)
+    for (let j=0;j<8;j++) {
+      const i = y*17+j, x = (hash(i)*W+W-t*(8+(y-80))*0.8)%W
+      rect(x,y,2+hash(i+7)*8,1,mix(color,light,0.3))
+    }
+    rect(sx-8+hash(y+Math.floor(t*5))*10,y,hash(y)*16,1,mix(color,sun,0.5))
+  }
+  // Grass tufts passing in the foreground.
+  for (let i=0;i<44;i++) {
+    const x = ((i*23-t*26)%(W+20)+W+20)%(W+20)-10
+    const y = 96+Math.floor(hash(i)*11)
+    rect(x,y,1,3,dark)
+    set(x-1,y-1,near)
+    set(x+1,y-1,near)
+  }
+}
+
+// Route 3: Komodo / Flores. Night storm over jagged islands.
+const storm = [0x0a0c24,0x1b2450,0x3a4a86,0xd8e6ff,0x18204a,0x0c1030,0x111a3a,0x070a18,0x9fe8ff]
+function stormSky(t) {
+  const [top,mid,low,sun,far,near,sea,dark,light] = storm
+  const phase = t%5.3
+  const flash = phase>5.1 ? (phase-5.1)/0.2 : 0
+  for (let y=0;y<80;y++) rect(0,y,W,1, y<40 ? mix(top,mid,y/40) : mix(mid,low,(y-40)/40))
+  if (flash>0) for (let y=0;y<80;y++) rect(0,y,W,1,mix(c.get(0,y),sun,0.5*flash))
+  for (let i=0;i<8;i++) {
+    const y = 6+i*8+Math.sin(t*0.5+i)*3
+    for (let j=0;j<5;j++) {
+      const x = ((i*53+j*37-t*6)%(W+70)+W+70)%(W+70)-35
+      rect(x,y,26+hash(i+j)*30,3,mix(top,mid,0.55))
+    }
+  }
+  if (phase>4.9 && phase<5.05) {
+    let x = 40+hash(Math.floor(t/5.3))*110, y = 0
+    while (y<58) { const nx = x+(hash(y+t)-0.5)*18; line(x,y,nx,y+6,white); x = nx; y += 6 }
+  }
+  // Jagged islands: Komodo on the horizon.
+  for (let x=0;x<W;x++) {
+    const a = x+Math.floor(t*2)
+    const h = 62+Math.sin(a/9)*7+Math.sin(a/3.3)*3-Math.max(0,24-Math.abs(((a+40)%190)-95)*0.5)
+    for (let y=Math.floor(h);y<82;y++) set(x,y,far)
+    if ((x+Math.floor(t*2))%23===0) set(x,Math.floor(h)-1,light)
+  }
+  for (let x=0;x<W;x++) {
+    const b = x+Math.floor(t*5)
+    const h = 74+Math.sin(b/11)*4+Math.sin(b/4)*2+hash(b)*4
+    for (let y=Math.floor(h);y<84;y++) set(x,y,near)
+  }
+  for (let y=82;y<H;y++) {
+    const color = mix(sea,dark,(y-82)/26)
+    rect(0,y,W,1,color)
+    for (let j=0;j<9;j++) {
+      const i = y*19+j, x = (hash(i)*W+W-t*(10+(y-82)))%W
+      rect(x,y,1+hash(i+3)*7,1,mix(color,light,0.35+hash(i+9)*0.3))
+    }
+    rect(((y*7)%W+W-t*(y-78)*1.4)%W,y,3,1,mix(color,sun,0.5))
+  }
+  for (let i=0;i<70;i++) {
+    const x = ((hash(i)*W+W-t*(70+hash(i+9)*40))%(W+30)+W+30)%(W+30)-15
+    const y = (hash(i+77)*H+t*(60+hash(i+4)*40))%H
+    set(x,y,mix(c.get(x,y),light,0.28))
+    set(x-0.6,y-2,mix(c.get(x-1,y-2),light,0.18))
+  }
+}
+
 const jet = [
   '  ccw',
   '   bbwcc',
@@ -118,7 +223,35 @@ const guard = [
   'nnynnrwwrrnnyn', 'nyynnrwwrrnnyyn', 'nnynnrwwrrnnyn', ' nrynwwwwnnnrn',
   '  nrnnnnnnryyn', '   nryyyyyrnn', '     nnnnnn'
 ]
-const colors = { n:ink, c:cyan, w:white, b:0x2676d3, r:rose, y:0xffbd30 }
+const swoop = [
+  '    nn', '   noonn', '  noyynon', ' nnyyyynn', 'nooyyyyoon',
+  ' nnyyyynn', '  noyynon', '   noonn', '    nn'
+]
+const pincer = [
+  'nn      nn', 'nynn  nnyn', ' nynn nyn ', '  nynnnyn ', '   nwwwn  ',
+  '  nynnnyn ', ' nynn nyn ', 'nynn  nnyn', 'nn      nn'
+]
+const splitter = [
+  '    nnnnnn    ', '  nnrrwwrrnn  ', ' nnrwwyywwrnn ', 'nnrwwwwwwwwrnn',
+  ' nnrwwyywwrnn ', '  nnrrwwrrnn  ', '    nnnnnn    '
+]
+const orbiter = [
+  '   nnnnnn   ', '  nppppppn  ', ' npwwppwwpn ', 'npwwppppwwpn',
+  ' npwwppwwpn ', '  nppppppn  ', '   nnnnnn   '
+]
+const dasher = [
+  '     nn     ', '    nwnn    ', '   nwwnn    ', '  nwwyynnn  ', ' nwwyyyyrrn ',
+  '  nwwyynnn  ', '   nwwnn    ', '    nwnn    ', '     nn     '
+]
+const mine = [
+  '  n  nn  n  ', ' nrnnrrnnrn ', '  nrwwrrn   ', ' nnrwnnwrnn ',
+  '  nrwwrrn   ', ' nrnnrrnnrn ', '  n  nn  n  '
+]
+const mini = [' nn ', 'nrrn', 'nrrn', ' nn ']
+const sprites = { drone, guard, swoop, pincer, splitter, orbiter, dasher, mine, mini }
+const colors = { n:ink, c:cyan, w:white, b:0x2676d3, r:rose, y:0xffbd30,
+  o:0xff8a3d, p:0xb26cff, g:0x7dffb0, k:0x140f2c }
+
 function sprite(rows,x,y,scale,lit,bank=0) {
   const origin = Math.floor(rows[Math.floor(rows.length/2)].length/2)
   rows.forEach((row,j)=>{
@@ -149,9 +282,10 @@ function plane(x,y,t,k=1,bank=0) {
   }
   sprite(jet,x,y,k,false,bank)
 }
-function leviathan(f) {
+// Pari Hitam: manta wing span with a lit eye in the middle.
+function pari(f) {
   const {x,y,age} = f
-  const hot = f.hp<=bossHP/2, neon = hot ? rose : 0xba7bff
+  const hot = f.hp<=f.maxhp/2, neon = hot ? rose : 0xba7bff
   for (const side of [-1,1]) {
     for (let i=0;i<23;i++) {
       const dx = Math.floor(i*0.013*i), w = 15-Math.floor(i/2)
@@ -176,6 +310,48 @@ function leviathan(f) {
   circle(x,y,5,ink)
   circle(x-2,y,3,f.fire<0.25 ? white : rose)
 }
+// Naga Alas: a sea serpent. Its aim state lights a warning line along the lunge path.
+function naga(f) {
+  const hot = f.hp<=f.maxhp/2
+  const color = hot ? rose : 0x63e8b4
+  for (let i=9;i>=1;i--) {
+    const x = f.x+i*11, y = f.y+Math.sin(f.age*3-i*0.6)*4
+    circle(x,y,Math.max(2,7-i*0.45),ink)
+    circle(x,y,Math.max(1,5-i*0.4),color)
+    circle(x-1,y-1,1,0x0f3a3a)
+  }
+  for (const side of [-1,1]) {
+    rect(f.x-8,f.y+side*14,16,3,ink)
+    rect(f.x-6,f.y+side*13,12,2,color)
+  }
+  circle(f.x,f.y,11,ink)
+  circle(f.x,f.y,9,color)
+  circle(f.x-3,f.y,4,f.state==='aim' ? white : rose)
+  glow(f.x,f.y,f.state==='aim' ? 14 : 8,color)
+  if (f.state==='aim' && Math.floor(f.age*12)%2) line(f.x-12,f.y,0,f.y,white)
+  if (f.state==='lunge') for (let i=0;i<5;i++) rect(f.x+14+i*7,f.y-1,5,2,mix(color,white,0.4))
+}
+// Gurita Komodo: armored spiral, then an open core that takes damage.
+function kraken(f) {
+  const open = !f.armored
+  const neon = open ? 0xffd95e : 0xb26cff
+  for (let i=0;i<7;i++) {
+    const a = i*Math.PI*2/7+f.age*0.7
+    for (let j=1;j<=12;j++) {
+      const r = 8+j*2.2
+      const x = f.x+Math.cos(a+Math.sin(f.age*2+i)*0.25)*r
+      const y = f.y+Math.sin(a+Math.sin(f.age*2+i)*0.25)*r*0.7
+      circle(x,y,Math.max(1,4-j*0.22),i%2 ? neon : ink)
+    }
+  }
+  circle(f.x,f.y,15,ink)
+  circle(f.x,f.y,13,neon)
+  circle(f.x,f.y,9,ink)
+  circle(f.x,f.y,open ? 8 : 6,open ? white : 0x53307a)
+  circle(f.x,f.y,open ? 4 : 3,open ? rose : neon)
+  glow(f.x,f.y,open ? 16 : 10,neon)
+  ring(f.x,f.y,open ? 17 : 19,open ? white : 0x9f7bff)
+}
 
 const letters = {
   S:'1111/1000/1111/0001/1111', E:'1111/1000/1110/1000/1111', L:'1000/1000/1000/1000/1111',
@@ -193,18 +369,54 @@ function title(t) {
   })
   plane(94,60+Math.sin(t*2)*2,t,2,Math.sin(t)*0.4)
 }
+
+// Operator portrait, drawn into the radio panel. Original character: RANTAU.
+export const FACE_W = 16, FACE_H = 14
+const face = [
+  '................',
+  '.....hhhhhh.....',
+  '....hhhhhhhh....',
+  '...hhHhhhHhhh...',
+  '...hhsssssshh...',
+  '...hssessessh...',
+  '...hssssssssh...',
+  '...hsssmmsssh...',
+  '...tsssssssst...',
+  '..ttJJJJJJJJtt..',
+  '...sJJJJJJJJs...',
+  '....JJJJJJJJ....',
+  '....JJJJJJJJ....',
+  '...jjJJJJJJjj...'
+]
+const faceColors = { '.':0x0b1230, h:0x201a3a, H:0x3d3160, s:0xffc9a0, S:0xd98f6e,
+  e:0x1b1526, m:0xb4525e, t:0x35d6c8, T:0x0f6f74, j:0x24305c, J:0x3a4f8c }
+export function portrait(t, talk) {
+  const grid = face.map(row => row.split(''))
+  if (t%3.7<0.12) for (let x=0;x<FACE_W;x++) if (grid[5][x]==='e') grid[5][x]='s'
+  if (talk) { grid[8][6]='m'; grid[8][7]='m'; grid[8][8]='S' }
+  const out = new Uint32Array(FACE_W*FACE_H)
+  grid.forEach((row,y)=>row.forEach((ch,x)=>{ out[y*FACE_W+x] = faceColors[ch] }))
+  return out
+}
+
 export function render(g) {
   const t = g.time
-  horizon(t,g.mode==='title')
+  if (g.level===1) savanna(t)
+  else if (g.level===2) stormSky(t)
+  else horizon(t,g.mode==='title')
   if (g.mode==='title') title(t)
   else {
     for (const f of g.foes) {
-      if (f.boss) leviathan(f)
-      else {
-        rect(f.x+4,f.y-1,6,2,0xff7029)
-        sprite(f.heavy ? guard : drone,f.x,f.y,1,f.hit>0)
-        if (f.cargo) rect(f.x-2,f.y-8,5,2,0xffef69)
+      if (f.boss) {
+        if (f.kind==='naga') naga(f)
+        else if (f.kind==='kraken') kraken(f)
+        else pari(f)
+        continue
       }
+      rect(f.x+4,f.y-1,6,2,0xff7029)
+      sprite(f.heavy ? guard : sprites[f.kind] ?? drone,f.x,f.y,1,f.hit>0)
+      if (f.kind==='dasher' && f.age<1.1) glow(f.x,f.y,7,Math.floor(f.age*16)%2 ? 0xffef69 : white)
+      if (f.cargo) rect(f.x-2,f.y-8,5,2,0xffef69)
     }
     for (const s of g.shots) {
       const color = s.seek ? 0x5affa1 : s.vy ? 0xffde48 : cyan

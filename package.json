@@ -1,7 +1,7 @@
 {
   "name": "selat-99",
-  "version": "2.0.0",
-  "description": "Selat 99 — arcade tembak pesawat pixel art di terminal",
+  "version": "3.0.0",
+  "description": "Selat 99 — arcade tembak pesawat pixel art tiga rute di terminal",
   "scripts": {
     "test": "node --test",
     "start": "node app.js"
