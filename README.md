@@ -1,35 +1,51 @@
 # SELAT 99
 
-**Bali → Lombok, menjelang malam.** Terbang di lima jalur, susun combo cincin emas, lalu pilih: pindah jalur atau pakai satu-satunya roll untuk menerobos badai?
+Terbang dari Bali ke Lombok. Hadapi 12 formasi pesawat di atas selat, kumpulkan power-up dan kalahkan **Pari Hitam** sebelum nyawa habis. Satu misi berlangsung sekitar satu menit jika tembakanmu tepat sasaran.
 
-Arcade terminal berbasis [Vercel Labs tui](https://github.com/vercel-labs/tui). Tidak perlu build.
+![Cuplikan simulasi SELAT 99 tanpa panel skor](preview.gif)
 
-## Main
+## Main di terminal
 
-Gunakan Node.js 24+ dan terminal UTF-8 berwarna minimal 72 kolom × 22 baris. Gunakan font monospace dengan dukungan karakter blok.
+Gunakan Node.js 24+ dan terminal UTF-8 berwarna minimal 72 kolom × 24 baris. Tidak perlu build.
+
+Instal sekali dari GitHub:
 
 ```sh
-npm ci
-npm start
+npm install -g git+https://github.com/madearga/tesgame-.git
 ```
+
+Lalu dari folder mana pun:
+
+```sh
+selat
+```
+
+Pastikan Git tersedia dan folder perintah global npm ada di `PATH`. Ulangi perintah instalasi untuk memperbarui game. Untuk menghapusnya, gunakan `npm uninstall -g selat-99`.
+
+Game memakai [Vercel Labs tui](https://github.com/vercel-labs/tui). Untuk detail terbaik, gunakan Kitty atau Ghostty langsung tanpa tmux. Di terminal biasa, `tui` merender dua piksel per sel dengan karakter blok. Coba 144 × 44 atau lebih besar dan aktifkan truecolor. Jika gerak tersendat lewat SSH, jalankan secara lokal.
 
 | Tombol | Aksi |
 | --- | --- |
-| Enter | Lepas landas / ulang setelah kalah |
-| ↑ ↓ atau W S | Geser satu jalur per ketukan |
-| Spasi | Roll selama 0,48 detik |
+| Enter | Mulai / ulang setelah menang atau kalah |
+| WASD / panah | Bergerak bebas. Tembakan otomatis. |
+| Spasi | EMP saat penuh: bersihkan peluru lawan dan kebal selama 0,85 detik |
 | P | Jeda / lanjut |
 | Q atau Ctrl+C | Keluar |
 
+Terminal tanpa protokol keyboard Kitty memperkirakan durasi tombol dari pengulangan input. Ketuk untuk koreksi kecil. Saat ukuran layar terlalu kecil, permainan otomatis dijeda. Perbesar lalu tekan P.
+
 ## Baca langit
 
-- Ujung hidung `▶` menentukan kapan kamu melewati gerbang. Sayap tidak kena benturan. Tetap di tengah untuk cincin pertama, lalu naik satu jalur.
-- `( o )` memberi 100 poin × combo, maksimum ×9. Jalur kosong aman tetapi memutus combo.
-- `[ X ]` memutus combo dan mengurangi satu dari tiga nyawa. Roll tepat sebelum melintas untuk menjaga nyawa dan combo. Tiga cincin mengisi ulang roll.
-- Setiap lima gerbang kecepatan naik. Akhirnya hanya jalur cincin yang bebas badai. Cincin berikutnya selalu berjarak paling jauh dua jalur.
+Pesawat bertanda kuning membawa bonus. Terbang melewati kapsul untuk mengambilnya:
 
-Jika terminal terlalu kecil, permainan otomatis berhenti sementara. Perbesar lalu tekan P. Rekor disimpan saat kalah atau keluar di `$XDG_STATE_HOME/selat-99/best` (default `~/.local/state/selat-99/best`). Tanda `*` pada REKOR berarti penyimpanan bermasalah.
+- **K · Kipas** — tiga tembakan menyebar.
+- **A · Arus** — tembakan mengikuti sasaran di depan.
+- **H · Hati** — tambah satu nyawa, maksimum lima.
+
+K dan A saling menggantikan. Jatuhkan lawan dalam selang 1,8 detik untuk menjaga combo hingga ×9. EMP terisi perlahan dan mendapat tambahan setiap lawan jatuh. Saat bos muncul, perhatikan mata di tengahnya sebelum rentetan berikutnya.
+
+Rekor disimpan saat selesai atau keluar di `$XDG_STATE_HOME/selat-99/best-arcade` (default `~/.local/state/selat-99/best-arcade`). Tanda `*` di samping TOP berarti penyimpanan bermasalah. Rekor slalom versi pertama tetap terpisah.
 
 ## Pengembangan
 
-`npm test` menjalankan tes simulasi tanpa terminal. `flight.js` berisi aturan permainan, sedangkan `app.js` menangani tampilan, input dan rekor.
+Dari folder proyek, jalankan `npm ci` lalu `npm start` untuk bermain tanpa instalasi global. `npm test` menjalankan simulasi, termasuk satu penerbangan lengkap hingga menang. `flight.js` mengatur permainan, `art.js` menggambar kanvas 192 × 108, dan `app.js` menghubungkan input, tampilan serta penyimpanan rekor.
